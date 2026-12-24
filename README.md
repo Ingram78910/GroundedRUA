@@ -1,16 +1,8 @@
-<h1 align="center">
-  <img src="https://raw.githubusercontent.com/Ingram78910/GroundedRUA/gh-pages/assets/img/favicon.svg" width="34" height="34" align="absmiddle" alt="">
-  GroundedRUA
-</h1>
+<h1 align="center">GroundedRUA</h1>
 
 <p align="center">
-  <strong>Local Physical Grounding for Long-Horizon Robot-Use Agents</strong>
-</p>
-
-<p align="center">
-  Yuanshuai&nbsp;Li<sup>*</sup>, Yuping&nbsp;Yan<sup>*</sup>, Yunqi&nbsp;Zhao, Jiaqi&nbsp;Cheng, Bingxun&nbsp;Guo, Yaochu&nbsp;Jin<sup>†</sup><br>
-  Westlake University<br>
-  <sub>* Equal contribution &nbsp; · &nbsp; † Corresponding author</sub>
+  <strong>Local Physical Grounding for Long-Horizon Robot-Use Agents</strong><br>
+  Westlake University
 </p>
 
 <p align="center">
