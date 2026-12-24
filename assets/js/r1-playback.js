@@ -27,6 +27,107 @@
   function inside(times, t) {
     return times.some(function (row) { return row[0] <= t && t < row[1]; });
   }
+  // Partition the full recording once. A model request can still be open when
+  // motion starts. Give logged execution priority, as in the live status.
+  function phaseAt(record, t) {
+    if (inside(record.actions, t)) return 'action';
+    return inside(record.requests, t) ? 'request' : 'other';
+  }
+  var phases = {request: 'Model wait', action: 'Execution', other: 'Other'};
+  // Distribute rounding remainders so the displayed whole seconds and
+  // tenths of a percent add up to the displayed duration and 100.0%.
+  function roundedParts(seconds, duration, units) {
+    var parts = {}, fractions = {}, remaining = units;
+    var keys = Object.keys(seconds);
+    keys.forEach(function (k) {
+      var value = seconds[k] * units / duration;
+      parts[k] = Math.floor(value);
+      fractions[k] = value - parts[k];
+      remaining -= parts[k];
+    });
+    keys.sort(function (a,b) { return fractions[b] - fractions[a]; });
+    keys.slice(0,remaining).forEach(function (k) { parts[k]++; });
+    return parts;
+  }
+  function buildTimeline(container, seek) {
+    var area = document.createElement('div');
+    area.className = 'r1-timeline';
+    area.hidden = true;
+    area.innerHTML =
+      '<div class="r1-track">' +
+        '<div class="r1-bands" aria-hidden="true"></div><i aria-hidden="true"></i>' +
+        '<input type="range" min="0" step="0.1" aria-label="Seek in full execution">' +
+        '<span class="r1-tip" aria-hidden="true"></span>' +
+      '</div>' +
+      '<div class="r1-axis" aria-hidden="true"></div>' +
+      '<div class="r1-breakdown"></div>' +
+      '<p>Model request timing is unavailable for this run.</p>';
+    container.after(area);
+    var track = area.querySelector('.r1-track'), bands = area.querySelector('.r1-bands');
+    var slider = area.querySelector('input'), tip = area.querySelector('.r1-tip');
+    var axis = area.querySelector('.r1-axis'), totals = area.querySelector('.r1-breakdown');
+    var current;
+
+    function render(record) {
+      current = record;
+      var length = record.duration, edges = [0, length];
+      slider.max = length;
+      record.actions.concat(record.requests).forEach(function (pair) {
+        pair.forEach(function (t) { if (t > 0 && t < length) edges.push(t); });
+      });
+      edges.sort(function (a,b) { return a-b; });
+      var seconds = {action:0, request:0, other:0}, stops = [];
+      edges.forEach(function (end,i) {
+        var start = edges[i-1];
+        if (!i || start === end) return;
+        var phase = phaseAt(record,start);
+        seconds[phase] += end - start;
+        stops.push('var(--r1-' + phase + ') ' + (start/length*100) + '% ' + (end/length*100) + '%');
+      });
+      bands.style.backgroundImage = 'linear-gradient(to right,' + stops.join(',') + ')';
+      axis.innerHTML = [0,1,2,3,4].map(function (i) {
+        return '<span>' + clock(Math.round(length*i/4)) + '</span>';
+      }).join('');
+      area.querySelector('p').hidden = !!record.requests.length;
+      var durations = roundedParts(seconds,length,Math.round(length));
+      var shares = roundedParts(seconds,length,1000);
+      totals.innerHTML = Object.keys(phases).filter(function (k) {
+        return k !== 'request' || record.requests.length;
+      }).map(function (k) {
+        var title = k === 'request' ? ' title="Time with a model request in flight, excluding robot execution"' : '';
+        return '<div style="--key:var(--r1-' + k + ')"' + title + '><span>' + phases[k] +
+          '</span><b>' + (shares[k]/10).toFixed(1) + '%</b> <time>' +
+          clock(durations[k]) + '</time></div>';
+      }).join('');
+    }
+    slider.addEventListener('input',function () { seek(slider.valueAsNumber); });
+    slider.addEventListener('keydown',function (event) {
+      var step = {ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1}[event.key];
+      if (!step) return;
+      event.preventDefault();
+      slider.valueAsNumber += step * (event.shiftKey ? 10 : 1);
+      seek(slider.valueAsNumber);
+    });
+    track.addEventListener('pointermove',function (event) {
+      var rect = track.getBoundingClientRect();
+      var f = Math.max(0,Math.min(1,(event.clientX - rect.left)/rect.width));
+      var t = f * current.duration;
+      tip.textContent = clock(t) + ' · ' + phases[phaseAt(current,t)];
+      tip.style.left = 'clamp(76px,' + (100*f) + '%,calc(100% - 76px))';
+    });
+    return {
+      show: function (record) {
+        area.hidden = !record;
+        if (record && record !== current) render(record);
+      },
+      update: function (t,phase) {
+        track.style.setProperty('--head', Math.min(100, t/current.duration*100) + '%');
+        slider.value = t;
+        slider.setAttribute('aria-valuetext', clock(t) + ' of ' + clock(current.duration) + ', ' + phases[phase]);
+      }
+    };
+  }
+
   function create(v) {
     var panel = document.createElement('div');
     panel.className = 'r1-modes';
@@ -45,21 +146,28 @@
     panel.after(message);
     var badge = v.parentElement.querySelector('.base-rate');
     var record, key, full, pending = null, fallback = false, last = 0;
+    var timeline = buildTimeline(v, function (value) {
+      if (!record || !full) return;
+      if (v.readyState < 1 || pending !== null) pending = value;
+      else v.currentTime = Math.min(value, Math.max(0, v.duration - .04));
+      sync();
+    });
     function sync() {
       if (!record) return;
       var t = pending === null ? v.currentTime : pending;
       if (!v.error) last = t;
       var original = full ? t : mapTime(record.edits, t, false);
-      var label = !full ? 'Full timeline' : inside(record.actions, original) ? 'Executing' :
-        inside(record.requests, original) ? 'Thinking' : 'Waiting';
-      status.textContent = label;
-      position.dataset.phase = label.toLowerCase();
+      var phase = full ? phaseAt(record,original) : '';
+      status.textContent = full ? {action:'Executing',request:'Model wait',other:'Other'}[phase] : 'Full timeline';
+      position.dataset.phase = phase;
+      if (full) timeline.update(original, phase);
       time.textContent = clock(original);
     }
     function refresh() {
+      timeline.show(full && record);
       buttons[0].setAttribute('aria-pressed', String(!full));
       buttons[1].setAttribute('aria-pressed', String(full));
-      badge.textContent = full ? '1× · continuous' : '1× · waits removed';
+      badge.textContent = full ? 'Continuous' : 'Waits removed';
       sync();
     }
     function replaceSource(t, resume) {
@@ -119,7 +227,7 @@
       full = fallback = false;
       pending = null;
       last = 0;
-      if (!record) return;
+      if (!record) { timeline.show(null); return; }
       buttons[0].querySelector('span').textContent = clock(Math.round(record.edits[record.edits.length-1][1]));
       buttons[1].querySelector('span').textContent = clock(Math.round(record.duration));
       refresh();

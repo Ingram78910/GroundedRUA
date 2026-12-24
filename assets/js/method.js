@@ -1,3 +1,7 @@
+/* Figure 2. BEHAVIOR-1K instance 301, T85. Event IDs match the paper's
+   fig2_materials/data/301-T85-E*.json. Projection coordinates use the
+   LongRUA_Fig2_kit/projections.json sites, scaled from 2880x2160 to 1000x750.
+   Lines denote projected offsets, not recorded end-effector trajectories. */
 (function () {
   'use strict';
   const root = document.getElementById('method-loop');
@@ -5,8 +9,7 @@
   const get = selector => root.querySelector(selector);
   const panel = get('#loop-interactive'), paper = get('#loop-paper');
   const flow = get('.loop-flow'), scene = get('.loop-scene'), detail = get('.loop-explain');
-  const [interactive, original] = root.querySelectorAll('.loop-head button');
-  const heading = get('.loop-head h3'), exampleTitle = heading.innerHTML;
+  const [original, interactive] = root.querySelectorAll('.loop-head button');
   const [play, prev, next] = root.querySelectorAll('.loop-controls button');
   const counter = get('.loop-count'), progress = get('.loop-time div');
   const optIn = new URLSearchParams(location.search).get('method') === '1';
@@ -117,7 +120,6 @@
     elapsed=0; ended=false; playing=false; draw(); sync();
   }
   function view(showPaper) {
-    heading.innerHTML=showPaper?'<span>Fig. 2</span> Method overview':exampleTitle;
     panel.hidden=showPaper;
     paper.hidden=!showPaper;
     interactive.setAttribute('aria-pressed',String(!showPaper));
@@ -147,6 +149,6 @@
     },{threshold:[0,0.35]}).observe(panel);
   } else {visible=true;playing=false;}
   draw();
-  view(false);
+  view(true);
   get('.loop-head').hidden=false;
 })();

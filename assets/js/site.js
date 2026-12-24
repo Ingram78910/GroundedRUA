@@ -1,4 +1,4 @@
-/* GroundedRUA project page: theme, menu, section highlight, rollout viewer, in-view video playback, lightbox, BibTeX copy. */
+/* GroundedRUA project page: theme, menu, section highlight, in-view video playback, lightbox, BibTeX copy. */
 (function () {
   'use strict';
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -12,6 +12,48 @@
     try { localStorage.setItem('groundrua-theme', next); } catch (e) { /* private mode */ }
   });
 
+  /* Playback rate is relative to the encoded clip, including slow motion. */
+  $$('.screen video, .p-film').forEach(function (v) {
+    var bar = document.createElement('div');
+    bar.className = 'playback';
+    var badge = document.createElement('span');
+    badge.className = 'base-rate';
+    badge.textContent = v.dataset.base || '';
+    bar.appendChild(badge);
+    var group = document.createElement('div');
+    group.className = 'rates';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Playback speed relative to the video');
+    function reflect() {
+      $$('button', group).forEach(function (b) {
+        b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === v.playbackRate));
+      });
+    }
+    var rates = [0.5, 1, 2, 4, 8];
+    if (v.closest('#r1-player')) {
+      rates = [0.5, 1, 2, 4, 6, 8];
+      v.defaultPlaybackRate = v.playbackRate = 6;
+    }
+    rates.forEach(function (rate) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.rate = rate;
+      button.textContent = rate + '×';
+      button.addEventListener('click', function () {
+        v.defaultPlaybackRate = rate;
+        v.playbackRate = rate;
+        reflect();
+      });
+      group.appendChild(button);
+    });
+    bar.appendChild(group);
+    v.after(bar);
+    v.addEventListener('ratechange', reflect);
+    reflect();
+  });
+
+  if (!$('#nav-links')) return;
+
   /* ---------- mobile menu ---------- */
   var menu = $('#menu'), links = $('#nav-links');
   function setMenu(open) {
@@ -23,16 +65,14 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
 
   /* ---------- section highlight ---------- */
-  var rail = $('.rail');
-  var marks = $$('.links a, .rail a');
-  var sections = $$('main > section');
+  var marks = $$('.links a');
+  var sections = $$('main > section:not([hidden])');
   var queued = false;
   function spy() {
     queued = false;
     var line = window.innerHeight * 0.35, current = '';
     sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
     marks.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + current); });
-    rail.classList.toggle('show', current !== '');
   }
   window.addEventListener('scroll', function () {
     if (!queued) { queued = true; requestAnimationFrame(spy); }
@@ -44,13 +84,52 @@
   var visible = new Set();
   function play(v) {
     if (still || v.dataset.stopped || document.hidden) return;
+    if (viewer.open || films.some(function (f) { return !f.paused; })) return;
     var p = v.play();
     if (p) p.catch(function () { /* autoplay blocked: controls remain */ });
   }
   function hold(v) {
     if (!v.paused) { v.dataset.held = '1'; v.pause(); }
   }
-  $$('video').forEach(function (v) {
+  var viewer = $('#case-viewer'), preview = $('video', viewer);
+  var films = $$('.project-video video');
+  var autoplayVideos = $$('.robot video');
+  var resumeAfterCase = [];
+  $$('#demos video').forEach(function (v) {
+    if (!viewer.showModal) return;
+    var caption = $('figcaption', v.closest('figure'));
+    var title = $('b', caption).textContent;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Play ' + title + ', ' + v.dataset.length);
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg><span></span>';
+    $('span',button).textContent = (v.dataset.base.startsWith('0.5') ? '0.5×  ·  ' : '') + v.dataset.length;
+    v.controls = false;
+    v.after(button);
+    button.addEventListener('click', function () {
+      resumeAfterCase = autoplayVideos.filter(function (other) { return !other.paused; });
+      resumeAfterCase.forEach(hold);
+      films.forEach(function (f) { f.pause(); });
+      $('#case-title').textContent = title;
+      $('p',viewer).textContent = caption.lastChild.textContent;
+      preview.poster = v.poster;
+      preview.src = v.src;
+      preview.setAttribute('aria-label',v.getAttribute('aria-label'));
+      viewer.showModal();
+      preview.play().catch(function () {});
+    });
+  });
+  $('button',viewer).onclick = function () { viewer.close(); };
+  viewer.addEventListener('click',function (e) {
+    if (e.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('close', function () {
+    preview.pause();
+    preview.removeAttribute('src');
+    preview.load();
+    resumeAfterCase.forEach(function (other) { if (visible.has(other)) play(other); });
+  });
+  autoplayVideos.forEach(function (v) {
     v.addEventListener('pause', function () {
       if (v.dataset.held) delete v.dataset.held;
       else if (!document.hidden && !v.ended && !v.seeking) v.dataset.stopped = '1';
@@ -64,7 +143,7 @@
         else { visible.delete(e.target); hold(e.target); }
       });
     }, { threshold: 0.4 });
-    $$('video').forEach(function (v) { watcher.observe(v); });
+    autoplayVideos.forEach(function (v) { watcher.observe(v); });
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) visible.forEach(play);
     });
@@ -105,138 +184,120 @@
     } else watchStats.observe(stats);
   }
 
-  /* The task wall has one button in place of full controls. */
-  var film = $('.wall video'), toggle = $('.wall-toggle');
-  function label() { toggle.textContent = film.paused ? 'Play' : 'Pause'; }
-  film.addEventListener('play', label);
-  film.addEventListener('pause', label);
-  toggle.addEventListener('click', function () {
-    if (!film.paused) { film.pause(); return; }
-    delete film.dataset.held;
-    var p = film.play();
-    if (p) p.catch(label);
-  });
-
-  /* ---------- rollout viewer ---------- */
-  var tabs = $$('[role="tab"]');
-  function select(tab, focus) {
-    tabs.forEach(function (t) {
-      var on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).classList.toggle('on', on);
-    });
-    if (focus) tab.focus();
-  }
-  tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { select(tab, false); });
-    tab.addEventListener('keydown', function (e) {
-      var step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      var to = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
-        : step ? (i + step + tabs.length) % tabs.length : -1;
-      if (to >= 0) { e.preventDefault(); select(tabs[to], true); }
-    });
-  });
-
-  /* Playback rate is relative to the encoded clip, including slow motion. */
-  $$('.screen video, .p-film').forEach(function (v) {
-    var bar = document.createElement('div');
-    bar.className = 'playback';
-    var badge = document.createElement('span');
-    badge.className = 'base-rate';
-    badge.textContent = v.dataset.base || '';
-    bar.appendChild(badge);
-    var group = document.createElement('div');
-    group.className = 'rates';
-    group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', 'Playback speed relative to the video');
-    function reflect() {
-      $$('button', group).forEach(function (b) {
-        b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === v.playbackRate));
-      });
+  // Edited films play only on request at their original speed.
+  films.forEach(function (v) {
+    var cover = v.nextElementSibling;
+    function showCover(show) {
+      v.controls = !show;
+      cover.hidden = !show;
     }
-    [0.5, 1, 2, 4, 8].forEach(function (rate) {
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.rate = rate;
-      button.textContent = rate + '×';
-      button.addEventListener('click', function () {
-        v.defaultPlaybackRate = rate;
-        v.playbackRate = rate;
-        reflect();
+    showCover(true);
+    cover.onclick = function () {
+      showCover(false);
+      v.focus({preventScroll:true});
+      v.play().catch(function () { if (!v.error) showCover(true); });
+    };
+    v.addEventListener('play', function () {
+      showCover(false);
+      films.concat(autoplayVideos).forEach(function (other) {
+        if (other !== v) other.pause();
       });
-      group.appendChild(button);
     });
-    bar.appendChild(group);
-    v.after(bar);
-    v.addEventListener('ratechange', reflect);
-    reflect();
+    v.addEventListener('ended', function () { showCover(true); });
+    v.addEventListener('error', function () { showCover(false); });
   });
-
-  var r1 = $('.r1-view video');
-  if (r1) R1Playback.select(r1, $('.r1-list [aria-pressed="true"]').dataset.panel);
-
-  $$('.clips').forEach(function (group) {
-    var parent = group.parentElement;
-    var v = $('video', parent);
-    group.addEventListener('click', function (e) {
-      var btn = e.target.closest('button');
-      if (!btn || btn.getAttribute('aria-pressed') === 'true') return;
-      $$('button', group).forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
-      var rate = v.playbackRate;
-      hold(v);
-      if (btn.dataset.poster) v.poster = btn.dataset.poster;
-      else v.removeAttribute('poster');
-      if (btn.dataset.panel) {
-        $$('.r1-record', parent).forEach(function (record) {
-          record.hidden = record.id !== btn.dataset.panel;
-          $$('details', record).forEach(function (d) { d.open = false; });
-        });
-        v.setAttribute('aria-label', 'Galaxea R1 Lite — ' + $('em', btn).textContent);
-        var size = btn.dataset.size.split('x');
-        v.width = Number(size[0]);
-        v.height = Number(size[1]);
-        if (v.getBoundingClientRect().top < 0) {
-          v.closest('.screen').scrollIntoView({ block: 'center', behavior: 'instant' });
-        }
-      }
-      $('.base-rate', parent).textContent = btn.dataset.base || v.dataset.base;
-      v.defaultPlaybackRate = rate;
-      if (btn.dataset.panel) R1Playback.select(v, btn.dataset.panel);
-      v.src = btn.dataset.src;
-      v.load();
-      v.playbackRate = rate;
-      delete v.dataset.held;
-      delete v.dataset.stopped;
-      play(v);
+  if (window.IntersectionObserver) {
+    var pauseOffscreen = new IntersectionObserver(function (changes) {
+      changes.forEach(function (entry) {
+        if (!entry.isIntersecting && !document.fullscreenElement && !entry.target.webkitDisplayingFullscreen &&
+            document.pictureInPictureElement !== entry.target) entry.target.pause();
+      });
     });
-  });
-
-  /* Paper atlas and full-resolution figures */
-  var atlas = $('.atlas'), pages = $$('.atlas-pages figure'), picker = $('select', atlas);
-  var choices = $$('.atlas-nav button', atlas);
-  function page(n) {
-    pages.forEach(function (p,i) {
-      p.hidden = i !== n;
-      choices[i].setAttribute('aria-pressed',String(i === n));
-    });
-    picker.selectedIndex = n;
+    films.forEach(function (v) { pauseOffscreen.observe(v); });
   }
-  choices.forEach(function(b,i){ b.addEventListener('click',function(){page(i);}); });
-  picker.addEventListener('change',function(){page(picker.selectedIndex);});
-  page(0);
 
+  // Desktop playlist and mobile selector share one recording and timeline.
+  var player = $('.r1-view video'), list = $('.r1-list'), picker = $('.r1-picker');
+  var choices = $$('button', list);
+  var selected = $('.r1-list [aria-pressed="true"]');
+  player.addEventListener('play', function () { films.forEach(function (f) { f.pause(); }); });
+  R1Playback.select(player, selected.dataset.panel);
+  choices.forEach(function (btn) {
+    var name = $('em',btn).textContent;
+    var thumbnail = document.createElement('img');
+    thumbnail.src = btn.dataset.poster;
+    thumbnail.loading = 'lazy';
+    thumbnail.alt = '';
+    $('b',btn).replaceWith(thumbnail);
+    picker.add(new Option(name + '  ·  ' + $('span',btn).textContent,btn.dataset.panel,btn === selected,btn === selected));
+    btn.addEventListener('click',function () { choose(btn); });
+  });
+  picker.onchange = function () { choose(choices[picker.selectedIndex]); };
+  var arrows = $$('.recording-head button');
+  function updateArrows() {
+    arrows[0].disabled = list.scrollTop < 1;
+    arrows[1].disabled = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+  }
+  arrows.forEach(function (button,i) {
+    button.onclick = function () {
+      list.scrollBy({top:(i ? 1 : -1) * list.clientHeight,behavior:still ? 'instant' : 'smooth'});
+    };
+  });
+  list.addEventListener('scroll',updateArrows,{passive:true});
+  function revealChoice() {
+    if (!list.clientHeight) return;
+    var top = selected.offsetTop, bottom = top + selected.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }
+  function sizePlaylist() {
+    if (!list.clientHeight) return;
+    var rows = Math.max(1, Math.floor((list.clientHeight + 4) / 68));
+    list.style.setProperty('--row-height', ((list.clientHeight + 4) / rows - 4) + 'px');
+    revealChoice();
+    updateArrows();
+  }
+  if (window.ResizeObserver) new ResizeObserver(sizePlaylist).observe(list);
+  else sizePlaylist();
+  function choose(btn) {
+    if (btn === selected) return;
+    selected.setAttribute('aria-pressed','false');
+    selected = btn;
+    selected.setAttribute('aria-pressed','true');
+    picker.value = btn.dataset.panel;
+    $$('.r1-record').forEach(function (record) {
+      record.hidden = record.id !== btn.dataset.panel;
+    });
+    var rate = player.playbackRate;
+    hold(player);
+    player.poster = btn.dataset.poster;
+    player.setAttribute('aria-label', 'Galaxea R1 Lite — ' + $('em', btn).textContent);
+    var size = btn.dataset.size.split('x');
+    player.width = Number(size[0]);
+    player.height = Number(size[1]);
+    player.defaultPlaybackRate = rate;
+    R1Playback.select(player, btn.dataset.panel);
+    player.src = btn.dataset.src;
+    player.load();
+    player.playbackRate = rate;
+    delete player.dataset.held;
+    delete player.dataset.stopped;
+    revealChoice();
+    if (player.getBoundingClientRect().top < 0) {
+      player.closest('.screen').scrollIntoView({block:'center',behavior:'instant'});
+    }
+    player.play().catch(function () {});
+  }
+
+  /* Full-resolution figures */
   var box = $('#lightbox'), boxImg = $('img', box), pane = $('.pane',box);
-  var count = $('.count',box), change = $('.scale',box), active = -1;
+  var change = $('.scale',box);
   function fit(){
     boxImg.classList.remove('expanded');
     change.textContent='Zoom in';
     pane.scrollTop=0;pane.scrollLeft=0;
   }
   function display(z) {
-    active=pages.indexOf(z.closest('figure'));
-    $$('.browse',box).forEach(function(b){ b.hidden=active<0; });
-    count.textContent=active<0?'':(active+1)+' / '+pages.length;
     boxImg.src=z.dataset.full;
     boxImg.alt=$('img',z).alt;
     fit();
@@ -260,17 +321,6 @@
     pane.scrollTop=big.height*py/r.height-pane.clientHeight/2;
     change.textContent='Fit';
   }
-  function browse(step){
-    if(active<0)return;
-    var n=(active+step+pages.length)%pages.length;
-    page(n);display($('.zoom',pages[n]));
-  }
-  $('.prev',box).addEventListener('click',function(){browse(-1);});
-  $('.next',box).addEventListener('click',function(){browse(1);});
-  box.addEventListener('keydown',function(e){
-    if (active<0 || boxImg.classList.contains('expanded')) return;
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();browse(e.key==='ArrowLeft'?-1:1);}
-  });
   change.addEventListener('click',zoom);
   boxImg.addEventListener('click',zoom);
   box.addEventListener('click',function(e){if(e.target===pane||e.target.closest('.close'))box.close();});

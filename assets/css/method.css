@@ -4,12 +4,17 @@
 #method-loop[data-step="2"],#method-loop[data-step="4"] { --tone:var(--teal) }
 #method-loop[data-step="3"] { --tone:var(--orange) }
 #method-loop button { cursor:pointer }
-.loop-head,.loop-head h3,.loop-head [role=group],.loop-controls,.loop-controls button,.loop-flow button {
+.loop-head,.loop-head [role=group],.loop-controls,.loop-controls button,.loop-flow button {
   display:flex; align-items:center;
 }
-.loop-head { justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px }
-.loop-head h3 { font-size:clamp(17px,2vw,21px); gap:10px }
-.loop-head h3 span { color:var(--acc-ink); font:500 14px var(--mono); letter-spacing:0; padding-right:10px; border-right:1px solid var(--line) }
+#method-loop { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:18px }
+#method-loop > :is(.lede,#loop-interactive,#loop-paper) { grid-column:1/-1; min-width:0 }
+.loop-head { justify-self:end }
+@media(max-width:760px) {
+ #method-loop { grid-template-columns:minmax(0,1fr) }
+ .loop-head { grid-row:3; justify-self:stretch; margin-bottom:14px }
+ #method-loop > .lede { grid-row:2; margin-bottom:18px }
+}
 .loop-head [role=group] { padding:3px; border-radius:10px; background:var(--panel2); gap:2px }
 .loop-head button { background:none; border:1px solid transparent; border-radius:8px; font:500 14px/1.4 var(--sans); padding:7px 15px; color:var(--mut) }
 .loop-head button[aria-pressed=true] { background:var(--panel); color:var(--acc-ink); border-color:var(--line); box-shadow:0 1px 3px #13233a0c }
@@ -57,7 +62,7 @@
 .loop-count { font:13px var(--mono); color:var(--mut); margin-right:5px }
 @media(min-width:901px) and (max-height:790px) {
  #method-loop { --gutter:16px }
- .loop-head { margin-bottom:10px }
+
  .loop-body { padding:0 0 14px }
  .loop-controls { padding:8px 0 }
  .loop-flow button { padding:10px 2px }

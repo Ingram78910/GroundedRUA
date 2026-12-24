@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var data = window.GALLERY, host = document.getElementById('gallery-grid');
-  if (!data || !host) return;
+  if (!data) return;
   var LOCAL = 'assets/media/';
 
   function el(tag, attrs, kids) {
@@ -26,6 +26,8 @@
     });
   }
 
+  if (!host) return;
+
   /* ---------- cards ---------- */
   var hover = window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,9 +43,8 @@
       el('h3', { text: c.title }),
       el('p', { 'class': 'g-tags' }, [
         c.result && el('span', { 'class': c.group === 'fail' ? 'no' : 'yes', text: c.result }),
-        el('span', { text: c.tag }), el('span', { text: c.speed })
-      ]),
-      el('p', { text: c.text })
+        el('span', { text: c.tag })
+      ])
     ])]);
   });
 
@@ -71,8 +72,12 @@
 
   /* ---------- filter ---------- */
   var bar = document.getElementById('gallery-filters'), shown = [];
+  var picker = el('select', { 'class':'g-picker', 'aria-label':'Filter simulation clips' });
+  bar.after(picker);
+  picker.addEventListener('change', function () { show(picker.value); });
   function inGroup(c, g) { return g === 'top' ? !!c.top : c.group === g; }
   function show(g) {
+    picker.value = g;
     shown = data.clips.filter(function (c) { return inGroup(c, g); });
     if (g === 'top') shown.sort(function (a, b) { return a.top - b.top; });
     while (host.firstChild) host.removeChild(host.firstChild);
@@ -82,13 +87,28 @@
   var buttons = data.groups.filter(function (g) {
     return data.clips.some(function (c) { return inGroup(c, g[0]); });
   }).map(function (g) {
-    var n = data.clips.filter(function (c) { return inGroup(c, g[0]); }).length;
-    var b = el('button', { type: 'button', 'data-group': g[0], text: g[1] + ' ' }, [el('span', { text: String(n) })]);
+    picker.appendChild(el('option',{ value:g[0], text:g[1] }));
+    var b = el('button', { type: 'button', 'data-group': g[0], text: g[1] });
     b.addEventListener('click', function () { show(g[0]); });
     bar.appendChild(b);
     return b;
   });
   show(data.groups[0][0]);
+
+  // A direct link to a full episode should also reveal the matching panel.
+  var views = document.querySelectorAll('.g-switch a');
+  function followHash() {
+    if (!Array.from(views).some(a => a.hash === location.hash)) return;
+    views.forEach(function (a) {
+      var selected = a.hash === location.hash;
+      var panel = document.getElementById(a.getAttribute('aria-controls'));
+      panel.hidden = !selected;
+      a.setAttribute('aria-current', String(selected));
+      if (!selected) panel.querySelectorAll('video').forEach(v => v.pause());
+    });
+  }
+  window.addEventListener('hashchange', followHash);
+  followHash();
 
   /* ---------- large player ---------- */
   var box = document.getElementById('player');
@@ -98,22 +118,11 @@
   function load(c) {
     current = c;
     box.scrollTop = 0;
-    var record = c.group === 'real' && document.getElementById(c.id);
-    var panel = part('record');
-    panel.replaceChildren();
-    panel.hidden = !record;
-    if (record) {
-      record.querySelectorAll('details').forEach(function (item) {
-        var copy = item.cloneNode(true);
-        copy.open = false;
-        panel.appendChild(copy);
-      });
-    }
     box.querySelector('.base-rate').textContent = c.speed;
     line('title', c.title);
     line('info', [c.tag, c.result, c.goals].filter(Boolean).join(' · '));
     line('task', c.task && 'Instruction: ' + c.task);
-    line('note', c.note);
+    line('note', [c.text,c.note].filter(Boolean).join(' '));
     line('views', c.views || 'Left: left wrist above right wrist. Right: head camera.');
     line('error', '');
     var link = part('full');
@@ -122,7 +131,6 @@
     film.width = c.size[0];
     film.height = c.size[1];
     film.poster = at('assets/img/gallery/', c.poster);
-    R1Playback.select(film, c.group === "real" ? c.id : null);
     film.src = at(data.mediaBase, c.src);
     var p = film.play();
     if (p) p.catch(function () { /* the controls remain */ });
@@ -134,13 +142,13 @@
   }
   function step(d) { load(shown[(shown.indexOf(current) + d + shown.length) % shown.length]); }
   film.addEventListener('error', function () {
-    if (film.getAttribute('src') && (!current || current.group !== 'real')) line('error', 'This video could not be loaded.');
+    if (film.getAttribute('src')) line('error', 'This video could not be loaded.');
   });
   part('prev').addEventListener('click', function () { step(-1); });
   part('next').addEventListener('click', function () { step(1); });
   part('close').addEventListener('click', function () { box.close(); });
   box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
-  box.addEventListener('close', function () { R1Playback.select(film, null); film.pause(); film.removeAttribute('src'); film.load(); });
+  box.addEventListener('close', function () { film.pause(); film.removeAttribute('src'); film.load(); });
 
   /* ---------- catalog ---------- */
   var rows = document.getElementById('catalog-rows');
