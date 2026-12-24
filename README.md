@@ -1,8 +1,7 @@
 <h1 align="center">GroundedRUA</h1>
 
 <p align="center">
-  <strong>Local Physical Grounding for Long-Horizon Robot-Use Agents</strong><br>
-  Westlake University
+  <strong>Local Physical Grounding for Long-Horizon Robot-Use Agents</strong>
 </p>
 
 <p align="center">
