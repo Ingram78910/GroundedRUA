@@ -10,6 +10,11 @@
     var seconds = Math.max(0, Math.floor(t + 0.00001));
     return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
   }
+  function duration(id, full) {
+    var entry = data[id.replace(/^r1-/, '')];
+    if (!entry) return '';
+    return clock(Math.round(full ? entry.duration : entry.edits[entry.edits.length - 1][1]));
+  }
   function mapTime(rows, t, fromFull) {
     t = Math.round(t * 100000) / 100000;
     var a = fromFull ? 2 : 0, b = 2 - a;
@@ -145,7 +150,7 @@
     message.hidden = true;
     panel.after(message);
     var badge = v.parentElement.querySelector('.base-rate');
-    var record, key, full, pending = null, fallback = false, last = 0;
+    var record, key, full = false, pending = null, fallback = false, last = 0;
     var timeline = buildTimeline(v, function (value) {
       if (!record || !full) return;
       if (v.readyState < 1 || pending !== null) pending = value;
@@ -163,7 +168,11 @@
       if (full) timeline.update(original, phase);
       time.textContent = clock(original);
     }
+    function source() {
+      return base + (full ? 'full/' : 'action/') + key + '.mp4';
+    }
     function refresh() {
+      v.dispatchEvent(new CustomEvent('recordingmodechange', { detail: { full: full } }));
       timeline.show(full && record);
       buttons[0].setAttribute('aria-pressed', String(!full));
       buttons[1].setAttribute('aria-pressed', String(full));
@@ -177,8 +186,7 @@
       v.defaultPlaybackRate = rate;
       v.removeAttribute('poster');
       v.preload = 'metadata';
-      v.src = fallback ? 'assets/media/real_r1/' + key + '.mp4' :
-        base + (full ? 'full/' : 'action/') + key + '.mp4';
+      v.src = fallback ? 'assets/media/real_r1/' + key + '.mp4' : source();
       v.load();
       v.playbackRate = rate;
       refresh();
@@ -224,20 +232,22 @@
       key = slug;
       panel.hidden = !record;
       message.hidden = true;
-      full = fallback = false;
+      fallback = false;
       pending = null;
       last = 0;
       if (!record) { timeline.show(null); return; }
-      buttons[0].querySelector('span').textContent = clock(Math.round(record.edits[record.edits.length-1][1]));
-      buttons[1].querySelector('span').textContent = clock(Math.round(record.duration));
+      buttons[0].querySelector('span').textContent = duration(slug, false);
+      buttons[1].querySelector('span').textContent = duration(slug, true);
       refresh();
+      return source();
     };
   }
   window.R1Playback = {
+    duration: duration,
     select: function (v, id) {
       var slug = id && id.replace(/^r1-/, '');
       if (!controllers.has(v) && data[slug]) controllers.set(v, create(v));
-      if (controllers.has(v)) controllers.get(v)(slug);
+      if (controllers.has(v)) return controllers.get(v)(slug);
     }
   };
 })();

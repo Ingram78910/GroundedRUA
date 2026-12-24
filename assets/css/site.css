@@ -58,7 +58,7 @@ main, .hero { overflow-x: clip; }
 /* cover the page until the script takes over; lifts by itself if the script never runs */
 html.intro::before { content: ""; position: fixed; inset: 0; z-index: 70; background: var(--bg); animation: intro-lift .4s 4s forwards; }
 @keyframes intro-lift { to { opacity: 0; visibility: hidden; } }
-html.intro-on .hero .mark, html.intro-on .motif { visibility: hidden; }
+html.intro-on .hero .mark { visibility: hidden; }
 .intro-screen { position: fixed; inset: 0; z-index: 70; overflow: hidden; cursor: pointer; }
 .intro-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 760px 420px at 50% 36%, var(--glow), transparent) var(--bg); }
 .intro-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -136,26 +136,34 @@ a.btn.main:hover { filter: brightness(1.07); }
   .resources a { flex-direction:column; text-align:center; padding:9px 5px; flex:1 1 0; border-radius:13px }
   .resources img,.resources svg { height:21px }
 }
-.project-video { position:relative; width:min(100%,880px); margin:0 auto 34px; aspect-ratio:16/9; border-radius:16px; overflow:hidden; background:#0c121b; box-shadow:0 12px 36px -18px #0c1a3066 }
+.project-films { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(14px,1.8vw,22px); margin:clamp(24px,2.6vw,36px) 0 32px }
+.project-video { position:relative; min-width:0; aspect-ratio:16/9; border-radius:16px; overflow:hidden; background:#0c121b; box-shadow:0 12px 36px -18px #0c1a3066 }
 .project-video video { width:100%; height:100%; object-fit:contain }
-.film-cover:not([hidden]) { display:flex; align-items:flex-end; gap:14px; position:absolute; inset:0; padding:clamp(14px,2.5vw,28px); background:linear-gradient(transparent 61%,#051226dc); border:none; color:#fff; cursor:pointer; width:100%; text-align:left; font-weight:550; line-height:1.2; font-size:clamp(14px,1.7vw,20px); --size:clamp(36px,4vw,50px) }
+.film-cover:not([hidden]) { display:flex; align-items:flex-end; gap:14px; position:absolute; inset:0; padding:clamp(14px,1.7vw,21px); background:linear-gradient(transparent 58%,#06102185 79%,#061021 91%); border:none; color:#fff; cursor:pointer; width:100%; text-align:left; font-weight:600; line-height:1.2; font-size:clamp(16px,1.6vw,20px); --size:clamp(34px,3.6vw,44px) }
 .film-cover svg { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:calc(var(--size) * 1.25); height:auto; filter:drop-shadow(0 2px 12px #0005) }
 .film-cover span { display:flex; align-items:center }
 .film-cover span:last-child { margin-left:auto; font-size:.83em; font-weight:500; font-variant-numeric:tabular-nums }
 .film-cover:hover circle { fill:#d8ebff }
 .film-cover:focus-visible { outline:3px solid white; outline-offset:-6px; border-radius:inherit }
-#real-film { width:100% }
-#real-film .film-cover { background:linear-gradient(transparent 59%,#061021e8 92%,#061021) }
-@media (min-width:801px) and (max-height:850px) {
-  .hero { padding-top:28px }
+@media(max-width:680px) {
+  .project-films { grid-template-columns:1fr; margin:22px 0 18px }
+}
+#recordings + .robot { margin-top:28px }
+.enlarge-hint { display:none }
+@media(max-width:800px) {
+  .enlarge-hint { display:block; margin-top:10px; font:600 13px/1.5 var(--sans); color:var(--acc-ink) }
+}
+@media (min-width:801px) and (max-height:960px) {
+  .hero { --hero-top:clamp(28px,20svh - 132px,50px); padding-top:var(--hero-top) }
   .mark { font-size:clamp(56px,5.6vw,70px) }
   .line { margin-top:10px }
   .authors { margin-top:12px }
   .resources { margin-top:12px }
-  #simulation-film { max-width:780px }
+  .project-films { margin-block:24px }
 }
 .stats dt { font-variant-numeric: tabular-nums; }
-.motif { width: min(100%, 780px); height: auto; margin: 0 auto 4px; overflow: visible; }
+/* Source coordinates for the opening animation. */
+.motif { display:none }
 @media(min-width: 801px) and (max-width: 1060px) {
   .mark { font-size: 6.65vw; }
   .btn { padding-inline: 12px; }
@@ -168,7 +176,6 @@ a.btn.main:hover { filter: brightness(1.07); }
   .authors { margin-top: 12px; }
   .btns { justify-content: center; }
   .btns { margin-top: 16px; }
-  .motif { margin: 5px auto 10px; }
 }
 @media(max-width: 480px) {
   .hero { padding-top: 36px; }
@@ -176,15 +183,9 @@ a.btn.main:hover { filter: brightness(1.07); }
   .btns { gap: 6px; }
   .btn { font-size: 13px; padding-inline: clamp(9px, 3vw, 15px); }
   .film-cover:not([hidden]) { gap:9px; --size:32px; padding:11px }
-  .project-video { margin-bottom:22px }
   .project-video { border-radius: 12px; }
 }
 
-.motif .p { fill: none; stroke: var(--line); stroke-width: 1.5; }
-.motif .d { fill: var(--faint); opacity: .62; }
-.motif .f { fill: var(--acc); }
-.motif .m { fill: none; stroke: var(--orange); stroke-width: 1.3; }
-.motif .r { stroke: var(--orange); stroke-width: 1; opacity: .7; }
 
 .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center; margin-top:10px }
 .stats > div { padding:4px 22px; border-left:1px solid var(--line) }
@@ -341,7 +342,6 @@ dialog .close { position: absolute; z-index: 1; top: 12px; right: 16px; width: 4
 .r1-list button[aria-pressed=true] em { color:var(--acc-ink); font-weight:600 }
 .r1-list button:focus-visible { outline-offset:-2px }
 .r1-info { grid-column:1/-1 }
-.r1-info h4 { font-size:16px; font-weight:600; line-height:1.45 }
 .r1-info p { color:var(--mut); font-size:14px; line-height:1.55; margin-top:4px }
 .r1 .screen { background:var(--panel2); border-color:var(--line); border-radius:12px }
 .r1 .screen video { background:#0a1320 }
@@ -650,7 +650,6 @@ code { font-size: .86em; letter-spacing: 0; }
 .more[open] > summary::after { transform:rotate(225deg); margin-top:5px }
 .more[open] { padding-bottom:22px }
 #results .split { margin-top:20px }
-#ablations > h3 { margin:44px 0 10px; font-size:clamp(21px,2vw,26px); letter-spacing:-.022em }
 #ablations > .lede { margin:0 0 22px }
 @media(max-width:560px) {
   .g-switch a span { display:none }
@@ -689,4 +688,4 @@ code { font-size: .86em; letter-spacing: 0; }
 #case-viewer p { padding:14px 20px 18px; line-height:1.55; color:#dae5f2; font-size:14px }
 @media(max-height:460px) { #case-viewer p { display:none } #case-viewer video { max-height:calc(94dvh - 56px) } }
 html:has(#case-viewer[open]) { overflow:hidden }
-.more:not([open]) > figure { display:none }
+.more:not([open]) > :not(summary) { display:none }

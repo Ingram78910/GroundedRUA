@@ -1,7 +1,5 @@
-/* Opening animation (about 5.5 s). A wheeled two-arm robot carries a cup and a plant through a home, along the
-   run of actions drawn in the hero. The cup slips; the robot stops, looks and picks up only the cup while its
-   other arm keeps hold of the plant. The title rises letter by letter as it drives off, and the title and path
-   then settle into their places in the hero. Drawn entirely with canvas, no image files.
+/* Opening animation (3 s). A two-arm robot recovers a dropped cup while holding
+   a plant. The path fades as the title moves into the page heading.
 
    The head script opts into automatic playback on a top-level visit. After the handoff,
    native scrolling above the hero scrubs the same scene in either direction.
@@ -18,7 +16,7 @@
   var hero = document.querySelector('.hero');
   if (!motif || !mark || !ctx || !hero) { root.classList.remove('intro'); return; }
 
-  var SPEED = 1;
+  var SPEED = 5500 / 3000;
   var T = { go: 0, slip: 1420, stop: 1820, look: 1900, reach: 2260, grip: 2720, lift: 2820, carry: 3260, end: 4380,
     dock: 4560, reveal: 5000, done: 5500 };
   var STOP = 0.44, SKIP = 350;
@@ -46,7 +44,7 @@
   [ground, canvas, title, skip].forEach(function (e) { box.appendChild(e); });
   // Give the opening real scroll space, including for touch, Home and the scrollbar.
   // Start at the hero for normal reading. The first play runs over that position.
-  var range = 960, firstPose = 900;
+  var range = 520, firstPose = 900;
   var space = make('div', 'intro-range');
   space.setAttribute('aria-hidden', 'true');
   space.style.height = range + 'px';
@@ -111,7 +109,7 @@
     ctx.lineCap = ctx.lineJoin = 'round';
     u = Math.min(50, Math.max(25, W * 0.034), H * 0.058);
     /* the robot starts and ends outside the window; each action appears as the robot passes it */
-    var V = view(0), unit = V.x(1) - V.x(0);
+    var V = view(), unit = V.x(1) - V.x(0);
     enter = (-5 * u - V.x(0)) / unit; exit = (W + 6 * u - V.x(0)) / unit;
     points.forEach(function (p) {
       var a = 0, b = T.end, m, i;
@@ -125,12 +123,10 @@
     return mix(1080 * STOP, exit, Math.pow(part(t, T.carry, T.end), 2.2));
   }
 
-  /* path coordinates -> screen; k = 0 on the opening stage, 1 in the hero */
-  function view(k) {
-    var r = motif.getBoundingClientRect(), w = Math.min(W * 0.88, 1320), s = w / 1080, h = r.width / 1080;
-    var sx = mix(s, h, k), sy = mix(Math.max(s, 0.55) * 1.35, h, k);
-    var x0 = mix((W - w) / 2, r.left, k), y0 = mix(H * 0.72 - 55 * Math.max(s, 0.55) * 1.35, r.top, k);
-    return { x: function (v) { return x0 + v * sx; }, y: function (v) { return y0 + v * sy; }, s: mix(Math.max(s, 0.75), h, k), dy: sy };
+  function view() {
+    var w = Math.min(W * 0.88, 1320), sx = w / 1080, sy = Math.max(sx, 0.55) * 1.35;
+    var x0 = (W - w) / 2, y0 = H * 0.72 - 55 * sy;
+    return { x: function (v) { return x0 + v * sx; }, y: function (v) { return y0 + v * sy; }, s: Math.max(sx, 0.75), dy: sy };
   }
   function pathY(x) {
     var a = points[0], i;
@@ -255,7 +251,7 @@
 
   /* ---------- one frame ---------- */
   function frame(t) {
-    var dock = ease(part(t, T.dock, T.done)), V = view(dock);
+    var dock = ease(part(t, T.dock, T.done)), V = view();
     var appear = out(part(t, 0, 450)), stage = appear * (1 - ease(part(t, T.end - 250, T.dock + 250)));
     ctx.clearRect(0, 0, W, H);
 
@@ -384,7 +380,7 @@
   /* ---------- title: each letter rises as the robot drives past, then the word moves to its place in the hero ---------- */
   function words(t) {
     var r = mark.getBoundingClientRect(), k = ease(part(t, T.dock, T.done));
-    var size = mix(W < 700 ? 1.2 : 1.45, 1, k), V = view(0), robotX = V.x(travel(t));
+    var size = mix(W < 700 ? 1.2 : 1.45, 1, k), V = view(), robotX = V.x(travel(t));
     title.style.left = mix((W - r.width) / 2, r.left, k) + 'px'; title.style.top = r.top + 'px'; title.style.width = r.width + 'px';
     title.style.transform = 'translateY(' + (H * 0.36 - r.top - r.height / 2) * (1 - k) + 'px) scale(' + size + ')';
     title.style.opacity = t < T.carry ? '0' : '1';
@@ -394,6 +390,7 @@
       var on = Math.min(part(robotX - x, 2.3 * u, 5.4 * u), part(t, T.carry + 60 + i * 55, T.carry + 420 + i * 55));
       e.style.opacity = String(clamp(on * 1.6)); e.style.top = (1 - back(on)) * 0.55 + 'em';
     });
+    canvas.style.opacity = String(1 - ease(part(t, T.dock, T.reveal)));
     ground.style.opacity = String(1 - ease(part(t, T.reveal, T.done)));
     var fadeSkip = autoplay ? T.dock : T.reveal;
     skip.style.opacity = String(1 - part(t, fadeSkip, fadeSkip + 200));

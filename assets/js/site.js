@@ -83,7 +83,7 @@
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var visible = new Set();
   function play(v) {
-    if (still || v.dataset.stopped || document.hidden) return;
+    if (still || v.dataset.stopped || document.hidden || v.closest('details:not([open])')) return;
     if (viewer.open || films.some(function (f) { return !f.paused; })) return;
     var p = v.play();
     if (p) p.catch(function () { /* autoplay blocked: controls remain */ });
@@ -149,41 +149,6 @@
     });
   }
 
-  /* Count up once, after the intro has handed the page back to the reader. */
-  if (!still && window.IntersectionObserver) {
-    var stats = $('.stats');
-    var watchStats = new IntersectionObserver(function (entries) {
-      if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
-      watchStats.disconnect();
-      var figures = $$('dt b, dt span', stats).filter(function (el) {
-        return /\d+\.\d/.test(el.textContent);
-      }).map(function (el) {
-        var text = el.textContent;
-        el.setAttribute('aria-label', text);
-        return { el: el, text: text };
-      });
-      var start = performance.now();
-      function count(time) {
-        var t = Math.max(0, Math.min(1, (time - start) / 950));
-        figures.forEach(function (item) {
-          item.el.textContent = item.text.replace(/\d+\.\d/, function (value) {
-            return (Number(value) * (1 - Math.pow(1 - t, 3))).toFixed(1);
-          });
-        });
-        if (t < 1) requestAnimationFrame(count);
-      }
-      requestAnimationFrame(count);
-    });
-    if (root.classList.contains('intro-on')) {
-      var waitForIntro = new MutationObserver(function () {
-        if (root.classList.contains('intro-on')) return;
-        waitForIntro.disconnect();
-        watchStats.observe(stats);
-      });
-      waitForIntro.observe(root, {attributes:true, attributeFilter:['class']});
-    } else watchStats.observe(stats);
-  }
-
   // Edited films play only on request at their original speed.
   films.forEach(function (v) {
     var cover = v.nextElementSibling;
@@ -221,7 +186,10 @@
   var choices = $$('button', list);
   var selected = $('.r1-list [aria-pressed="true"]');
   player.addEventListener('play', function () { films.forEach(function (f) { f.pause(); }); });
-  R1Playback.select(player, selected.dataset.panel);
+  $('#recordings').addEventListener('toggle', function () {
+    if (!this.open) hold(player);
+    else sizePlaylist();
+  });
   choices.forEach(function (btn) {
     var name = $('em',btn).textContent;
     var thumbnail = document.createElement('img');
@@ -232,6 +200,15 @@
     picker.add(new Option(name + '  ·  ' + $('span',btn).textContent,btn.dataset.panel,btn === selected,btn === selected));
     btn.addEventListener('click',function () { choose(btn); });
   });
+  player.addEventListener('recordingmodechange', function (event) {
+    choices.forEach(function (btn, i) {
+      var duration = R1Playback.duration(btn.dataset.panel, event.detail.full);
+      if (!duration) return;
+      $('span',btn).textContent = duration;
+      picker.options[i].text = $('em',btn).textContent + '  ·  ' + duration;
+    });
+  });
+  R1Playback.select(player, selected.dataset.panel);
   picker.onchange = function () { choose(choices[picker.selectedIndex]); };
   var arrows = $$('.recording-head button');
   function updateArrows() {
@@ -265,6 +242,7 @@
     selected = btn;
     selected.setAttribute('aria-pressed','true');
     picker.value = btn.dataset.panel;
+    $('.r1-info').hidden = !document.getElementById(btn.dataset.panel);
     $$('.r1-record').forEach(function (record) {
       record.hidden = record.id !== btn.dataset.panel;
     });
@@ -276,8 +254,7 @@
     player.width = Number(size[0]);
     player.height = Number(size[1]);
     player.defaultPlaybackRate = rate;
-    R1Playback.select(player, btn.dataset.panel);
-    player.src = btn.dataset.src;
+    player.src = R1Playback.select(player, btn.dataset.panel) || btn.dataset.src;
     player.load();
     player.playbackRate = rate;
     delete player.dataset.held;
