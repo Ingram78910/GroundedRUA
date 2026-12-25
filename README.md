@@ -26,7 +26,7 @@
 
 <p align="center">
   <strong>Coming soon</strong><br>
-  Code &nbsp; · &nbsp; <a href="https://huggingface.co/datasets/liyuanshuai/LongRUA-BEHAVIOR-300">Hugging Face trajectories</a>
+  Code &nbsp; · &nbsp; <a href="https://huggingface.co/datasets/liyuanshuai/GroundedRUA-BEHAVIOR-300">Hugging Face trajectories</a>
 </p>
 
 ## Citation
