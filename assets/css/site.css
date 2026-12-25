@@ -109,7 +109,6 @@ a.btn.main:hover { filter: brightness(1.07); }
 .resources a:is(:hover,:focus-visible) { border-color:#7fa5d3; color:#0f4f97 }
 .resources a[data-link="paper"] { background:#1259a8; color:#fff; border-color:transparent }
 .resources a[data-link="paper"]:is(:hover,:focus-visible) { background:#0b4587 }
-.resources a[data-link="paper"] small { display:none; color:#eaf3ff }
 .resources a:focus-visible { outline-offset:3px }
 :root[data-theme="dark"] .resources a:not([data-link="paper"]) { background:#edf3fc; border-color:transparent }
 @media(prefers-reduced-motion:no-preference) {
@@ -122,19 +121,10 @@ a.btn.main:hover { filter: brightness(1.07); }
   .resources small span { display:none }
 }
 @media(max-width:610px) {
-  .resources { gap:7px; align-items:stretch }
-  .resources a { padding:9px 11px; min-height:53px; gap:7px; font-size:13px; border-radius:15px; text-align:left }
-  .resources small,.resources a[data-link="paper"] small { display:block; padding:0; margin:2px 0 0; font-size:11px; border:none }
-}
-@media(max-width:390px) {
-  .resources { gap:5px }
-  .resources a { padding-inline:7px; gap:5px; font-size:12px }
-  .resources img,.resources svg { width:19px; height:auto }
-  .resources a[data-link="dataset"] img { width:21px }
-}
-@media(max-width:355px) {
-  .resources a { flex-direction:column; text-align:center; padding:9px 5px; flex:1 1 0; border-radius:13px }
-  .resources img,.resources svg { height:21px }
+  .resources { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:380px }
+  .resources a { padding:5px 6px; min-height:44px; gap:7px; font-size:14px; border-radius:14px; text-align:left }
+  .resources small { display:block; padding:0; margin:1px 0 0; font-size:11px; border:none }
+  .resources a[data-link="arxiv"] img { width:55px; height:auto }
 }
 .project-films { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(14px,1.8vw,22px); margin:clamp(24px,2.6vw,36px) 0 32px }
 .project-video { position:relative; min-width:0; aspect-ratio:16/9; border-radius:16px; overflow:hidden; background:#0c121b; box-shadow:0 12px 36px -18px #0c1a3066 }
@@ -300,10 +290,11 @@ html:not(.js) .clips { display: none; }
 .film h4 span { font-size: 13.5px; font-weight: 400; color: var(--faint); }
 
 /* bibtex */
-.bib { position: relative; margin-top: 24px; }
-.bib pre { margin: 0; padding: 58px 22px 22px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--rad); background: var(--panel); font: 13.5px/1.7 var(--mono); }
+.bib-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:18px }
+.bib-head h2 { margin:0 }
+.bib pre { margin:0; padding:clamp(14px,2vw,24px); white-space:pre-wrap; overflow-wrap:anywhere; border:1px solid var(--line); border-radius:var(--rad); background:var(--panel); font:clamp(12px,1.25vw,14px)/1.65 var(--mono); }
 .bib pre code { font: inherit; padding: 0; background: none; }
-.bib button { position: absolute; top: 12px; right: 12px; padding: 7px 15px; font-size: 13.5px; font-weight: 600; line-height: 1.4; border: 1px solid var(--line); border-radius: 999px; background: var(--panel2); cursor: pointer; }
+.bib button { padding:9px 15px; font-size:13.5px; font-weight:600; line-height:1.4; border:1px solid var(--line); border-radius:999px; background:var(--panel); cursor:pointer }
 .bib button:hover, .bib button.done { border-color: var(--acc); color: var(--acc-ink); }
 
 /* lightbox */
