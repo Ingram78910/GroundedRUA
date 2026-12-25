@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=e293b4fef">
+<link rel="stylesheet" href="assets/css/site.css?v=49c71667f">
 <link rel="stylesheet" href="assets/css/method.css?v=b7515cd61">
 <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('groundrua-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
 if(location.hash==='#episodes')location.replace('simulations.html#episodes');
@@ -30,9 +30,10 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
     <div class="links" id="nav-links">
       <a href="#method">Method</a>
       <a href="#results">Results</a>
+      <a href="#ablations">Ablations</a>
       <a href="#gallery">Simulations</a>
       <a href="#robots">Real robots</a>
-      <a href="#bibtex">BibTeX</a>
+      <a href="#bibtex">Citation</a>
     </div>
     <div class="tools">
       <button class="icon" id="theme" type="button" aria-label="Toggle color theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" class="half"/></svg></button>
@@ -51,7 +52,7 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
           <p class="affiliation">Trustworthy and General Artificial Intelligence Laboratory<br>School of Engineering, Westlake University</p>
         </div>
         <nav class="resources" aria-label="Project resources">
-          <a data-link="paper" href="https://ingram78910.github.io/GroundedRUA/assets/GroundedRUA.pdf" target="_blank" rel="noopener" aria-label="Read the paper (PDF)">
+          <a data-link="paper" hidden href="https://ingram78910.github.io/GroundedRUA/assets/GroundedRUA.pdf" target="_blank" rel="noopener" aria-label="Read the paper (PDF)">
             <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
               <path fill="#fff" d="M4 2.5A1.5 1.5 0 0 1 5.5 1H14l6 6v14.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 21.5z"/>
               <path fill="#9fbcdf" d="M14 1v5a1 1 0 0 0 1 1h5z"/>
@@ -91,11 +92,22 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
         </button>
       </div>
     </div>
-    <dl class="stats">
-      <div><dt><b>70.7%</b></dt><dd>First-attempt success in 300 episodes</dd></div>
-      <div><dt><b>+45.0 pp</b></dt><dd>Gain over RGB and status on 20 tasks</dd></div>
-      <div><dt><b>Zero-shot</b></dt><dd>Transfer to two physical robots</dd></div>
-    </dl>
+    <div class="finding" id="finding">
+      <div>
+        <h2>The same model solved <b>9 more tasks</b></h2>
+        <p>We tested both approaches on the same <a href="#ablations">20 BEHAVIOR-1K tasks</a>. GroundedRUA checked what actually moved and retried only the part that failed.</p>
+      </div>
+      <dl aria-label="Tasks solved with the same frozen GPT-6.2-Sol Max model">
+        <div style="--solved:6">
+          <dt>RGB + controller status</dt>
+          <dd>6 <span>/ 20</span></dd>
+        </div>
+        <div style="--solved:15">
+          <dt>GroundedRUA</dt>
+          <dd>15 <span>/ 20</span></dd>
+        </div>
+      </dl>
+    </div>
   </div>
 </header>
 
@@ -136,7 +148,37 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
 
 <section id="results" class="wrap" aria-labelledby="results-h">
   <h2 id="results-h"><span class="no" aria-hidden="true">02</span>Results on BEHAVIOR-1K</h2>
-  <p class="lede">Across 100 tasks, a second attempt raised success from <b>70.7% to 78.0%</b> and increased the number of distinct tasks solved from 86 to 91.</p>
+  <p class="lede">GroundedRUA solved <b>70.7%</b> of 300 episodes on the first attempt and <b>78.0%</b> with a second attempt. The number of distinct tasks solved rose from <b>86 to 91</b> out of 100.</p>
+  <details class="more" open>
+    <summary>System comparison and papers</summary>
+  <div class="tbl">
+    <table aria-label="System comparison on BEHAVIOR-1K">
+      <thead><tr><th scope="col">System</th><th scope="col">Approach / backbone</th><th scope="col" class="num">SR (%) ↑</th><th scope="col" class="num">Mean <var>Q</var> ↑</th></tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="4">Full evaluation <span>100 tasks · Instances 301, 306 and 308</span></th></tr>
+        <tr class="ours"><th scope="row">GroundedRUA · Pass@1</th><td>Local grounding (<code>GPT-6.2-Sol Max</code>)</td><td class="num">70.7</td><td class="num">0.809</td></tr>
+        <tr class="ours"><th scope="row">GroundedRUA · Pass@2</th><td>Local grounding (<code>GPT-6.2-Sol Max</code>)</td><td class="num">78.0</td><td class="num">0.872</td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="4">Matched comparison <span>100 tasks · Instance 301 · Medium effort</span></th></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2612.14377" target="_blank" rel="noopener">MobileRUA</a></th><td>TSDF + priors (<code>GPT-6.2-Sol Medium</code>)</td><td class="num">42.0</td><td class="num">0.549</td></tr>
+        <tr class="ours"><th scope="row">GroundedRUA</th><td>Local grounding (<code>GPT-6.2-Sol Medium</code>)</td><td class="num">63.0</td><td class="num">0.731</td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="4">Reference results <span>As reported by each system, with different or unspecified splits</span></th></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2611.14432" target="_blank" rel="noopener">RLC</a></th><td>Trained VLA + coding agent</td><td class="num">27.3</td><td class="num">0.446</td></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2612.00939" target="_blank" rel="noopener">Mixture of Policies</a></th><td>Routed VLAs + self-improvement</td><td class="num">30.4</td><td class="num">0.481</td></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2611.09124" target="_blank" rel="noopener">A²-WLA</a></th><td>Task-routed VLAs</td><td class="num">40.6</td><td class="num">0.604</td></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2611.13818" target="_blank" rel="noopener">IF1001</a></th><td>World-action model</td><td class="num">41.2</td><td class="num">0.615</td></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2611.09124" target="_blank" rel="noopener">A²-MEAS</a></th><td>VLA + agentic correction</td><td class="num">45.4</td><td class="num">0.641</td></tr>
+        <tr><th scope="row"><a href="https://behavior1k-champion.com/" target="_blank" rel="noopener">HiPhys-RSI</a></th><td>Physical self-improvement</td><td class="num">48.2</td><td class="num">0.683</td></tr>
+        <tr><th scope="row"><a href="https://openai.com/index/voyager/" target="_blank" rel="noopener">GPT-6.3 Astra</a> <i>(OpenAI Voyager)</i></th><td>Frontier model <i>(unspecified split)</i></td><td class="num">40.4</td><td class="num">—</td></tr>
+        <tr><th scope="row"><a href="https://openai.com/index/voyager/" target="_blank" rel="noopener">GPT-Ada</a> <i>(OpenAI Voyager)</i></th><td>Frontier model <i>(unspecified split)</i></td><td class="num">60.8</td><td class="num">—</td></tr>
+        <tr><th scope="row"><a href="https://arxiv.org/abs/2610.14018" target="_blank" rel="noopener">RoboHarness V2</a></th><td>Zero-shot RUA (<code>GPT-6 Astra</code>)</td><td class="num">26.0</td><td class="num">0.457</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </details>
   <div class="split">
     <figure data-plots="horizon"><div class="plate"><button class="zoom" type="button" data-full="assets/img/horizon.webp" aria-label="Enlarge figure"><img src="assets/img/horizon.webp" width="3400" height="1991" alt="Task completion rate and incomplete arm motions across five task-horizon quintiles for GroundedRUA and MobileRUA" loading="lazy"></button></div></figure>
     <div>
@@ -144,40 +186,34 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
       <p>On the 20 longest tasks, GroundedRUA achieved <b>60%</b> success and MobileRUA achieved <b>30%</b> at matched Medium effort on instance 301.</p>
     </div>
   </div>
-  <details class="more">
-    <summary>System comparison and papers</summary>
-  <div class="tbl" role="region" aria-label="Results table" tabindex="0">
-    <table>
-      <thead><tr><th scope="col">System</th><th scope="col">Paradigm / Backbone</th><th scope="col" class="num">SR (%) ↑</th><th scope="col" class="num">Mean <var>Q</var> ↑</th></tr></thead>
-      <tbody>
-          <tr><th scope="row"><a href="https://arxiv.org/abs/2611.14432" target="_blank" rel="noopener">RLC</a></th><td>Trained VLA + coding agent</td><td class="num">27.3</td><td class="num">0.446</td></tr>
-          <tr><th scope="row"><a href="https://arxiv.org/abs/2612.00939" target="_blank" rel="noopener">Mixture of Policies</a></th><td>Routed VLAs + self-improvement</td><td class="num">30.4</td><td class="num">0.481</td></tr>
-          <tr><th scope="row"><a href="https://arxiv.org/abs/2611.09124" target="_blank" rel="noopener">A²-WLA</a></th><td>Task-routed VLAs</td><td class="num">40.6</td><td class="num">0.604</td></tr>
-          <tr><th scope="row"><a href="https://arxiv.org/abs/2611.13818" target="_blank" rel="noopener">IF1001</a></th><td>World-action model</td><td class="num">41.2</td><td class="num">0.615</td></tr>
-          <tr><th scope="row"><a href="https://arxiv.org/abs/2611.09124" target="_blank" rel="noopener">A²-MEAS</a></th><td>VLA + agentic correction</td><td class="num">45.4</td><td class="num">0.641</td></tr>
-          <tr><th scope="row"><a href="https://behavior1k-champion.com/" target="_blank" rel="noopener">HiPhys-RSI</a></th><td>Physical self-improvement</td><td class="num">48.2</td><td class="num">0.683</td></tr>
-          <tr><th scope="row"><a href="https://openai.com/index/voyager/" target="_blank" rel="noopener">GPT-6.3 Astra</a> <i>(OpenAI Voyager)</i></th><td>Frontier model <i>(unspecified split)</i></td><td class="num">40.4</td><td class="num">—</td></tr>
-          <tr><th scope="row"><a href="https://openai.com/index/voyager/" target="_blank" rel="noopener">GPT-Ada</a> <i>(OpenAI Voyager)</i></th><td>Frontier model <i>(unspecified split)</i></td><td class="num">60.8</td><td class="num">—</td></tr>
-          <tr><th scope="row"><a href="https://arxiv.org/abs/2610.14018" target="_blank" rel="noopener">RoboHarness V2</a></th><td>Zero-shot RUA (<code>GPT-6 Astra</code>)</td><td class="num">26.0</td><td class="num">0.457</td></tr>
-          <tr><th scope="row"><a href="https://arxiv.org/abs/2612.14377" target="_blank" rel="noopener">MobileRUA</a> <i>(paired on inst. 301)</i></th><td>Zero-shot RUA (<code>GPT-6.2-Sol Medium</code>, TSDF + priors)</td><td class="num">42.0</td><td class="num">0.549</td></tr>
-          <tr class="ours"><th scope="row">GroundedRUA (Ours, Medium, inst. 301)</th><td>Local zero-shot RUA (<code>GPT-6.2-Sol Medium</code>)</td><td class="num">63.0</td><td class="num">0.731</td></tr>
-          <tr class="ours"><th scope="row">GroundedRUA (Ours, Max, 300 eps)</th><td>Local zero-shot RUA (<code>GPT-6.2-Sol Max</code>)</td><td class="num">70.7</td><td class="num">0.809</td></tr>
-          <tr class="ours"><th scope="row">GroundedRUA (Ours, Max, Pass@2)</th><td>Local zero-shot RUA (<code>GPT-6.2-Sol Max</code>)</td><td class="num">78.0</td><td class="num">0.872</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="note">GroundedRUA was evaluated on instances 301, 306 and 308. The paired comparison with MobileRUA uses instance 301 at matched GPT-6.2-Sol Medium effort. Other systems report results on their own splits.</p>
-  </details>
-  <details class="more" id="ablations">
-    <summary id="ablations-h">Ablation studies</summary>
-    <p class="lede">With the same frozen model and matched token budgets, GroundedRUA solved <b>15 of 20 tasks</b> on S20. The baseline with only RGB and controller status solved <b>6</b>.</p>
-  <figure data-plots="performance failures recovery"><div class="plate pan"><button class="zoom" type="button" data-full="assets/img/ablation.webp" aria-label="Enlarge figure"><img src="assets/img/ablation.webp" width="3400" height="1008" alt="S20 completion by configuration, stalled arms and sustained blocked drives by configuration, and regrasp rate by lift outcome" loading="lazy"></button></div></figure>
+</section>
+
+<section id="ablations" class="wrap" aria-labelledby="ablations-h">
+  <details class="more" open>
+    <summary><h2 id="ablations-h"><span class="no" aria-hidden="true">03</span>Ablation studies</h2></summary>
+  <p class="lede">Success rose from <b>30.0% to 75.0%</b> on the same 20 tasks (S20, instance 301). Both runs used the same frozen GPT-6.2-Sol Max model and nearly identical token budgets.</p>
+  <figure data-plots="performance failures recovery">
+    <div class="plate pan"><button class="zoom" type="button" data-full="assets/img/ablation.webp" aria-label="Enlarge figure"><img src="assets/img/ablation.webp" width="3400" height="1008" alt="S20 completion by configuration, stalled arms and sustained blocked drives by configuration, and regrasp rate by lift outcome" loading="lazy"></button></div>
+    <figcaption>
+      <p>The RGB baseline solved <b>6 of 20</b> tasks. Adding physical grounding raised that to <b>10</b>, progress continuity alone to <b>12</b>, and both to <b>15</b>.</p>
+      <p>With continuity enabled, grounding cut arm stalls from <b>2,367 to 687</b>. Both runs with continuity had <b>zero</b> sustained blocked drives.</p>
+      <p>Across 300 episodes, when the arm reached its target, the robot regrasped <b>42.2%</b> of the time if the lift failed and <b>1.5%</b> if it succeeded.</p>
+    </figcaption>
+  </figure>
+  <h3>Action budgets and incomplete motions</h3>
+  <figure data-plots="budget tolerance">
+    <div class="plate pan"><button class="zoom" type="button" data-full="assets/img/efficiency.webp" aria-label="Enlarge figure"><img src="assets/img/efficiency.webp" width="3400" height="952" alt="S20 completion versus physical action budget, and share of solved episodes by number of incomplete single-arm motions" loading="lazy"></button></div>
+    <figcaption>
+      <p>Within <b>355 physical actions</b> per episode, GroundedRUA solved 15 of 20 tasks. The RGB baseline with continuity solved 9.</p>
+      <p>Of 212 episodes solved on the first attempt, <b>53.8%</b> included at least 10 incomplete arm motions. That share rose to <b>74.1%</b> on the longest tasks (Q4–Q5).</p>
+    </figcaption>
+  </figure>
   </details>
 </section>
 
 <section id="gallery" class="wrap" aria-labelledby="gallery-h">
   <div class="g-head">
-    <h2 id="gallery-h"><span class="no" aria-hidden="true">03</span>Simulations</h2>
+    <h2 id="gallery-h"><span class="no" aria-hidden="true">04</span>Simulations</h2>
     <a class="library-link" href="simulations.html">Browse 24 clips <span aria-hidden="true">→</span></a>
   </div>
   <div id="demos">
@@ -197,9 +233,9 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
 </section>
 
 <section id="robots" class="wrap" aria-labelledby="robots-h">
-  <h2 id="robots-h"><span class="no" aria-hidden="true">04</span>Real robots</h2>
+  <h2 id="robots-h"><span class="no" aria-hidden="true">05</span>Real robots</h2>
   <p class="lede">Both robots use the same frozen model with their own calibration and motion primitives.</p>
-  <details class="more" id="recordings">
+  <details class="more" id="recordings" open>
     <summary>Explore 14 Galaxea R1 Lite recordings</summary>
     <article class="robot r1">
       <h3>Galaxea R1 Lite</h3>
@@ -253,7 +289,7 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
 
 <section id="bibtex" class="wrap bib" aria-labelledby="bibtex-h">
   <div class="bib-head">
-    <h2 id="bibtex-h"><span class="no" aria-hidden="true">05</span>Citation</h2>
+    <h2 id="bibtex-h"><span class="no" aria-hidden="true">06</span>Citation</h2>
     <button type="button" id="copy">Copy BibTeX</button>
   </div>
   <pre tabindex="0"><code id="bibtex-text">@misc{li2026groundedrua,
@@ -278,8 +314,8 @@ if(q?q[1]==='1':!location.hash&&!(n&&n.type==='back_forward')&&!matchMedia('(pre
 <script src="assets/js/intro.js?v=5922efad2"></script>
 <script src="assets/js/r1-timing.js"></script>
 <script src="assets/js/r1-playback.js?v=a8beda2dd"></script>
-<script src="assets/js/site.js?v=5ff3ec31b"></script>
-<script src="assets/js/charts.js"></script>
+<script src="assets/js/site.js?v=f515ae0b1"></script>
+<script src="assets/js/charts.js?v=76f1f6d72"></script>
 <script src="assets/js/method.js?v=020d4a3e5"></script>
 <script src="assets/js/gallery-data.js?v=445597b27"></script>
 <script src="assets/js/gallery.js?v=48a23a151"></script>

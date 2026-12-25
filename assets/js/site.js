@@ -65,18 +65,41 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
 
   /* ---------- section highlight ---------- */
-  var marks = $$('.links a');
+  var nav = $('nav.top'), hero = $('.hero');
+  var marks = $$('a', links);
   var sections = $$('main > section:not([hidden])');
-  var queued = false;
+  var queued = false, activeId = null;
+  marks.forEach(function (link) {
+    var number = $(link.hash + ' .no');
+    if (!number) return;
+    var label = document.createElement('span');
+    label.textContent = link.textContent;
+    link.replaceChildren(number.cloneNode(true), label);
+  });
   function spy() {
     queued = false;
-    var line = window.innerHeight * 0.35, current = '';
-    sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
-    marks.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + current); });
+    var line = Math.min(155, Math.max(90, window.innerHeight * 0.3)), current = '';
+    if (hero.getBoundingClientRect().top < 0) {
+      sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+      // The final section may be too short to reach the reading line.
+      if (window.scrollY + window.innerHeight >= root.scrollHeight - 2) current = sections[sections.length - 1].id;
+    }
+    if (current === activeId) return;
+    activeId = current;
+    nav.classList.toggle('has-toc', !!current);
+    marks.forEach(function (a) {
+      var selected = a.hash === '#' + current;
+      a.classList.toggle('on', selected);
+      if (selected) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
   }
-  window.addEventListener('scroll', function () {
+  function queueSpy() {
     if (!queued) { queued = true; requestAnimationFrame(spy); }
-  }, { passive: true });
+  }
+  window.addEventListener('scroll', queueSpy, { passive: true });
+  window.addEventListener('resize', queueSpy);
+  if (window.ResizeObserver) new ResizeObserver(queueSpy).observe($('#main'));
   spy();
 
   /* ---------- videos: play while on screen, never override a manual pause ---------- */

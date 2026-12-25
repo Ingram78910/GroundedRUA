@@ -23,8 +23,8 @@
     [85,74,66,58,52,49,45,39,35,32,27,26,25,24,24,23,20,17,16,15,13,12,11,10,10,9,8,8,8,8,7,7,6,5,5,5,4,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     [212,198,187,177,167,161,150,139,127,120,114,107,105,101,98,87,82,78,76,73,67,63,61,59,57,55,48,48,47,43,42,40,38,36,32,30,27,23,23,22,22,21,20,20,19,17,17,16,16,16,14,14,14,14,13,13,10,10,9,8,7,7,7,7,7,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,5]
   ];
-  var names = ['RGB w/o continuity', 'Full w/o continuity', 'RGB + continuity', 'Full GroundedRUA'];
-  var short = [['RGB', '− cont.'], ['Full', '− cont.'], ['RGB', '+ cont.'], ['Full', 'GroundedRUA']];
+  var names = ['RGB w/o continuity', 'Grounded w/o continuity', 'RGB + continuity', 'Full GroundedRUA'];
+  var short = [['RGB', '− cont.'], ['Grounded', '− cont.'], ['RGB', '+ cont.'], ['Grounded', '+ cont.']];
   var progress = [0.595, 0.743, 0.738, 0.860]; // Reported S20 table
   var stalls = [2275, 789, 2367, 687], drives = [70, 27, 0, 0];
   var regrasp = [[54, 128], [12, 814], [1, 82]];
@@ -118,7 +118,7 @@
     var legend=spec.lines || (perf?[series('Success rate','sky'),series('Mean Q','sky','4 3')]:
       fails?[series('Stalled arms','sky'),series('Blocked drives','sky')]:[series('Regrasp rate','sky')]);
     var labels={horizon:['Max · Pass@1','Max · Pass@2','GroundedRUA Med.','MobileRUA Med.'],
-      budget:['Full GroundedRUA','Minimal RGB','w/o Cont.','RGB w/o Cont.'],tolerance:['Q4–Q5 (81)','Q1–Q2 (85)','All solved (212)'],
+      budget:['GroundedRUA','RGB + cont.','Grounded − cont.','RGB − cont.'],tolerance:['Q4–Q5 (81)','Q1–Q2 (85)','All solved (212)'],
       performance:['SR (%)','Mean Q × 100'],failures:['Arm stalls','Blocked drives'],recovery:['Regrasp rate (%)']};
     var lg=node(card,'div','plot-legend');
     legend.forEach(function(item,i) {
@@ -314,23 +314,18 @@
     if (window.ResizeObserver) new ResizeObserver(draw).observe(stage);
     else window.addEventListener('resize',draw);
     if (window.IntersectionObserver && animateCharts) {
-      // Replay line charts (including the S20 overlay) only after a full exit.
-      var replay = !!spec.lines || perf;
-      if (replay) card.classList.add('replay');
+      // Replay only after the plot has fully left the viewport.
+      card.classList.add('replay');
       var observer = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
           if (!entry.isIntersecting) {
             card.classList.remove('entered');
           } else if (entry.intersectionRatio >= 0.2) {
             card.classList.add('entered');
-            if (!replay) {
-              observer.disconnect();
-              setTimeout(function(){card.classList.remove('entered');},1450);
-            }
           }
         });
-      }, replay ? {threshold:[0, 0.2], rootMargin:'-56px 0px 0px'} : {threshold:0.2});
-      observer.observe(replay ? stage : card);
+      }, {threshold:[0, 0.2], rootMargin:'-56px 0px 0px'});
+      observer.observe(stage);
     }
   }
   document.querySelectorAll('figure[data-plots]').forEach(function(fig) {
@@ -343,6 +338,12 @@
       original.setAttribute('aria-label','View original paper figure');
       original.appendChild(document.createTextNode('Paper figure ↗'));
       fig.classList.add('has-plots');
+      // Keep each explanation next to its plot when the grid stacks on mobile.
+      var caption=fig.querySelector('figcaption');
+      if (caption && caption.children.length===group.children.length) {
+        Array.from(caption.children).forEach(function(p,i){group.children[i].appendChild(p);});
+        caption.remove();
+      }
     } catch(e) { group.remove(); console.error(e); }
   });
 })();
